@@ -3,3 +3,21 @@ kind: Kustomization
 namespace: survey-stage
 resources:
   - ../../base
+patches:
+  - target:
+      kind: Deployment
+      name: survey-backend
+    patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 1
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: survey-backend-hpa
+    patch: |
+      - op: replace
+        path: /spec/minReplicas
+        value: 1
+      - op: replace
+        path: /spec/maxReplicas
+        value: 2

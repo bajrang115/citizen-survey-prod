@@ -1,0 +1,17 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: survey-db-migrate
+spec:
+  backoffLimit: 10
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrate
+          image: survey-backend:placeholder
+          command: ["python", "init_db.py"]
+          envFrom:
+            - secretRef:
+                name: survey-db-secret

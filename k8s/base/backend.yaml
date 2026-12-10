@@ -44,12 +44,13 @@ kind: Service
 metadata:
   name: survey-backend-svc
 spec:
-  type: ClusterIP
+  type: NodePort
   selector:
     app: survey-backend
   ports:
     - port: 80
       targetPort: 8080
+      nodePort: 30081
 ---
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler

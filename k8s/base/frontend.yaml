@@ -29,9 +29,10 @@ kind: Service
 metadata:
   name: survey-frontend-svc
 spec:
-  type: ClusterIP
+  type: NodePort
   selector:
     app: survey-frontend
   ports:
     - port: 80
       targetPort: 80
+      nodePort: 30080

@@ -18,7 +18,7 @@ pipeline {
             steps {
                 dir('infra/terraform') {
                     sh '''
-                        terraform fmt -check -recursive || true
+                        terraform fmt -check -recursive
                         terraform init -backend=false
                         terraform validate
                     '''
@@ -87,6 +87,15 @@ pipeline {
             }
         }
 
+        stage('Stage Approval Gate') {
+            when {
+                branch 'stage'
+            }
+            steps {
+                input message: 'Approve the lower-cost Stage infrastructure and deployment?', ok: 'Deploy to Stage'
+            }
+        }
+
         stage('Terraform Apply (AWS EKS & RDS)') {
             when {
                 anyOf {
@@ -115,11 +124,26 @@ pipeline {
             steps {
                 withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'awsvalidcred']]) {
                     sh '''
+                        set -o pipefail
                         CLUSTER_NAME="citizen-survey-${TARGET_ENV}"
                         NAMESPACE="survey-${TARGET_ENV}"
 
                         aws eks update-kubeconfig --name ${CLUSTER_NAME} --region ${AWS_REGION}
                         kubectl create namespace ${NAMESPACE} --dry-run=client -o yaml | kubectl apply -f -
+
+                        SECRET_ARN=$(cd infra/terraform && terraform output -raw database_secret_arn)
+                        set +x
+                        aws secretsmanager get-secret-value \\
+                          --secret-id ${SECRET_ARN} \\
+                          --region ${AWS_REGION} \\
+                          --query SecretString \\
+                          --output text | python3 -c 'import json,sys; d=json.load(sys.stdin); print("DB_HOST="+d["host"]); print("DB_PORT="+str(d["port"])); print("DB_NAME=surveydb"); print("DB_USER="+d["username"]); print("DB_PASSWORD="+d["password"])' | \\
+                          kubectl create secret generic survey-db-secret \\
+                            --namespace ${NAMESPACE} \\
+                            --from-env-file=/dev/stdin \\
+                            --dry-run=client -o yaml | kubectl apply -f -
+
+                        kubectl delete job survey-db-migrate --namespace ${NAMESPACE} --ignore-not-found=true
 
                         cd k8s/overlays/${TARGET_ENV}
                         kustomize edit set image \
@@ -127,8 +151,12 @@ pipeline {
                           "survey-frontend:placeholder=${ECR_REGISTRY}/survey-frontend:${IMAGE_TAG}"
 
                         kubectl apply -k .
+                        kubectl wait --for=condition=complete job/survey-db-migrate -n ${NAMESPACE} --timeout=300s
                         kubectl rollout status deployment/survey-backend -n ${NAMESPACE} --timeout=300s
                         kubectl rollout status deployment/survey-frontend -n ${NAMESPACE} --timeout=300s
+
+                        APP_URL=$(cd ../../../infra/terraform && terraform output -raw load_balancer_dns_name)
+                        echo "Survey application URL: http://${APP_URL}"
                     '''
                 }
             }

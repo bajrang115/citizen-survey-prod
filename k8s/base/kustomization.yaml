@@ -3,4 +3,4 @@ kind: Kustomization
 resources:
   - backend.yaml
   - frontend.yaml
-  - ingress.yaml
+  - db-migration.yaml
