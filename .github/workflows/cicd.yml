@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 env:
-  AWS_REGION: ap-south-1
-  ECR_REGISTRY: ${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.ap-south-1.amazonaws.com
+  AWS_REGION: ap-southeast-2
+  ECR_REGISTRY: ${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.ap-southeast-2.amazonaws.com
 
 jobs:
   build_and_push:
