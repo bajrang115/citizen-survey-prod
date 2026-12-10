@@ -44,7 +44,7 @@ pipeline {
                 }
             }
             steps {
-                withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-creds']]) {
+                withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'awsvalidcred']]) {
                     sh '''
                         aws ecr get-login-password --region ${AWS_REGION} | docker login --username AWS --password-stdin ${ECR_REGISTRY}
                         docker push ${ECR_REGISTRY}/survey-backend:${IMAGE_TAG}
@@ -66,7 +66,7 @@ pipeline {
                 script {
                     env.TARGET_ENV = (env.BRANCH_NAME == 'main') ? 'prod' : env.BRANCH_NAME
                 }
-                withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-creds']]) {
+                withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'awsvalidcred']]) {
                     dir('infra/terraform') {
                         sh '''
                             terraform init
@@ -96,7 +96,7 @@ pipeline {
                 }
             }
             steps {
-                withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-creds']]) {
+                withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'awsvalidcred']]) {
                     dir('infra/terraform') {
                         sh 'terraform apply -auto-approve tfplan'
                     }
@@ -113,7 +113,7 @@ pipeline {
                 }
             }
             steps {
-                withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-creds']]) {
+                withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'awsvalidcred']]) {
                     sh '''
                         CLUSTER_NAME="citizen-survey-${TARGET_ENV}"
                         NAMESPACE="survey-${TARGET_ENV}"
